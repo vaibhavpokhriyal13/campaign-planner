@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import ActionButton from "./ActionButton";
 import Icon from "./Icon";
 import { request } from "./request";
+import { unsaved } from "./unsaved";
 
 const HELLO = {
   from: "planner",
@@ -12,7 +13,7 @@ const HELLO = {
 
 // The chat API only suggests an action. Nothing happens until the user presses the
 // button, which calls the same routes as the rest of the page.
-export default function ChatPanel({ plan, change }) {
+export default function ChatPanel({ plan, change, edits = {} }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([HELLO]);
@@ -46,8 +47,17 @@ export default function ChatPanel({ plan, change }) {
     setBusy(false);
   }
 
+  // Chat must not approve or launch the saved text while the screen shows a newer, unsaved one.
+  function unsavedNames(action) {
+    if (action.type !== "launch" && action.type !== "approveAsset") return [];
+    return plan.assets.filter((asset) => edits[asset.id] && (action.type === "launch" || asset.id === action.assetId)).map((asset) => asset.name);
+  }
+
   async function confirm() {
     const action = pending;
+    const names = unsavedNames(action);
+    if (names.length) return say("planner", `${names.join(", ")} has unsaved edits. Save or discard them first.`);
+    if (action.type === "create" && unsaved.any && !window.confirm("You have unsaved edits. Leave and lose them?")) return;
     setProposal(null);
     if (action.type === "create") {
       try {
@@ -69,7 +79,7 @@ export default function ChatPanel({ plan, change }) {
   if (!open) return <button onClick={() => setOpen(true)}><Icon name="chat" />Plan by chat</button>;
 
   return (
-    <aside className="chat" aria-label="Plan by chat">
+    <aside className="chat" aria-label="Plan by chat" onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
       <header><strong>Plan by chat</strong><button className="quiet" aria-label="Close chat" onClick={() => setOpen(false)}><Icon name="close" /></button></header>
       <div className="messages" aria-live="polite">
         {messages.map((message, index) => <p key={index} className={message.from}>{message.text}</p>)}

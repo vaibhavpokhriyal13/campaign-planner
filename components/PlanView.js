@@ -3,16 +3,17 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TIMEZONES } from "../lib/catalog.js";
 import { shortDate, shortTime } from "../lib/dates.js";
+import { count, dollars } from "../lib/money.js";
 import ActionButton from "./ActionButton";
 import AuditLog from "./AuditLog";
 import BriefForm from "./BriefForm";
 import ChannelsStep from "./ChannelsStep";
 import ChatPanel from "./ChatPanel";
+import Confetti from "./Confetti";
 import DraftsStep from "./DraftsStep";
 import ErrorBox from "./ErrorBox";
 import Icon from "./Icon";
 import LaunchStep from "./LaunchStep";
-import { dollars } from "../lib/money.js";
 import { request } from "./request";
 import SendToSenior from "./SendToSenior";
 import StatusTag from "./StatusTag";
@@ -28,7 +29,6 @@ export default function PlanView({ id }) {
   const [chosenDraft, chooseDraft] = useState(null);
   const [edits, setEdits] = useState({}); // unsaved draft text, by asset id
   const [editingBrief, setEditingBrief] = useState(false);
-
   const [justLaunched, setJustLaunched] = useState(false);
   const endCelebration = useCallback(() => setJustLaunched(false), []);
 
@@ -37,7 +37,10 @@ export default function PlanView({ id }) {
 
   const show = useCallback((next) => {
     // When the plan moves on, the screen moves with it.
-    if (next.status !== latest.current?.status) setStep(STEP_FOR[next.status]);
+    if (next.status !== latest.current?.status) {
+      setStep(STEP_FOR[next.status]);
+      window.scrollTo({ top: 0 });
+    }
     // Celebrate a launch made here, not a live plan that is only being opened.
     if (next.status === "launched" && latest.current && latest.current.status !== "launched") setJustLaunched(true);
     latest.current = next;
@@ -91,6 +94,7 @@ export default function PlanView({ id }) {
   function review(assetId) {
     chooseDraft(assetId);
     setStep("drafts");
+    window.scrollTo({ top: 0 });
   }
 
   if (!plan)
@@ -112,6 +116,7 @@ export default function PlanView({ id }) {
 
   return (
     <>
+      {justLaunched && <Confetti onDone={endCelebration} />}
       <header className="page-head">
         <div>
           <Link className="back" href="/" onNavigate={askBeforeLeaving}>All plans</Link>
@@ -120,7 +125,7 @@ export default function PlanView({ id }) {
         <div className="actions">
           {status === "planning" && !editingBrief && <button onClick={() => setEditingBrief(true)}><Icon name="edit" />Edit brief</button>}
           {status !== "launched" && <SendToSenior change={change} />}
-          <ChatPanel plan={plan} change={change} />
+          <ChatPanel plan={plan} change={change} edits={edits} />
         </div>
       </header>
 
@@ -135,7 +140,7 @@ export default function PlanView({ id }) {
             <Fact name="Event">{brief.eventType}, {brief.program}</Fact>
             <Fact name="When">{shortDate(brief.date)}, {shortTime(brief.time)} {zone}</Fact>
             <Fact name="Audience">{brief.audience}</Fact>
-            <Fact name="Goal">{brief.goal} registrations</Fact>
+            <Fact name="Goal">{count(brief.goal)} registrations</Fact>
             <Fact name="Budget">{dollars(brief.budget)}</Fact>
             {plan.sentToSenior && <Fact name="Sent to (demo)">{plan.sentToSenior.name}</Fact>}
           </dl>
@@ -152,7 +157,7 @@ export default function PlanView({ id }) {
 
           {step === "channels" && <ChannelsStep plan={plan} change={change} />}
           {step === "drafts" && <DraftsStep plan={plan} change={change} edits={edits} setEdit={setEdit} chosen={chosenDraft} choose={chooseDraft} goToLaunch={() => setStep("launch")} />}
-          {step === "launch" && <LaunchStep plan={plan} change={change} edits={edits} review={review} justLaunched={justLaunched} endCelebration={endCelebration} />}
+          {step === "launch" && <LaunchStep plan={plan} change={change} edits={edits} review={review} justLaunched={justLaunched} />}
           {step === "activity" && <AuditLog entries={plan.audit} />}
         </>
       )}

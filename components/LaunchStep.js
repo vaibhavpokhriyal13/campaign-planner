@@ -1,18 +1,17 @@
 "use client";
 import { useRef, useState } from "react";
+import { dollars } from "../lib/money.js";
 import ActionButton from "./ActionButton";
 import AssetPreview from "./AssetPreview";
 import BudgetBar from "./BudgetBar";
-import Confetti from "./Confetti";
 import Icon from "./Icon";
-import { dollars } from "../lib/money.js";
 import StatusTag, { assetStatus } from "./StatusTag";
 
 export default function LaunchStep(props) {
   return props.plan.status === "launched" ? <Live {...props} /> : <ReadyToLaunch {...props} />;
 }
 
-function Live({ plan, change, justLaunched, endCelebration }) {
+function Live({ plan, change, justLaunched }) {
   const dialog = useRef(null);
   const [visited, setVisited] = useState(null);
 
@@ -23,7 +22,6 @@ function Live({ plan, change, justLaunched, endCelebration }) {
 
   return (
     <section className={justLaunched ? "panel going-live" : "panel"}>
-      {justLaunched && <Confetti onDone={endCelebration} />}
       <div className="section-head">
         <h2>These campaigns are live</h2>
         <ActionButton onClick={() => change("/pause")}><Icon name="pause" />Pause and correct</ActionButton>

@@ -11,7 +11,7 @@ import StatusTag, { assetStatus } from "./StatusTag";
 const SOURCES = { template: "Written from a template", llm: "Written by AI", edited: "Edited by hand" };
 
 // `edit` is the unsaved text while editing, or undefined.
-export default function AssetReview({ asset, brief, locked, change, approve, edit, setEdit }) {
+export default function AssetReview({ ref, asset, brief, locked, change, approve, edit, setEdit }) {
   const [asking, setAsking] = useState(false); // "replace your edits?" before regenerating
   const path = `/assets/${asset.id}`;
   const content = edit ?? asset.content;
@@ -19,6 +19,7 @@ export default function AssetReview({ asset, brief, locked, change, approve, edi
   const issues = edit ? checkAsset({ ...asset, content: edit }) : asset.issues;
 
   async function save() {
+    if (JSON.stringify(edit) === JSON.stringify(asset.content)) return setEdit(null); // nothing changed, so keep any approval
     if (await change(path, { method: "PATCH", body: { content: edit } })) setEdit(null);
   }
   async function regenerate() {
@@ -27,7 +28,7 @@ export default function AssetReview({ asset, brief, locked, change, approve, edi
   }
 
   return (
-    <article className="panel review" aria-label={asset.name}>
+    <article ref={ref} tabIndex={-1} className="panel review" aria-label={asset.name}>
       <header>
         <div><h2>{asset.name}</h2><p className="muted">{SOURCES[asset.source]}</p></div>
         <StatusTag status={assetStatus(asset, edit)} />

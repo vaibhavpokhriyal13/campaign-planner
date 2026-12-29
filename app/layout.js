@@ -10,7 +10,7 @@ const instrument = localFont({
 });
 
 export const metadata = {
-  title: "Campaign Planner | Connected University",
+  title: { default: "Campaign Planner | Connected University", template: "%s | Campaign Planner" },
   description: "Turn an event brief into approved, ready-to-launch campaigns.",
 };
 

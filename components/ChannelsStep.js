@@ -1,31 +1,33 @@
 "use client";
 import { useRef, useState } from "react";
 import { CHANNELS } from "../lib/catalog.js";
+import { count, dollars } from "../lib/money.js";
 import { estimate, mostUseful, totals as addUp } from "../lib/rules/recommend.js";
 import ActionButton from "./ActionButton";
 import BudgetBar, { Swatch } from "./BudgetBar";
 import CountUp from "./CountUp";
 import GoalMeter from "./GoalMeter";
 import Slider from "./Slider";
-import { dollars } from "../lib/money.js";
 
 export default function ChannelsStep({ plan, change }) {
   const { brief } = plan;
   const [active, setActive] = useState(null); // the channel under the pointer
-  const [slid, setSlid] = useState(null); // { channel, budget } while a slider moves, before it is saved
+  const [pending, setPending] = useState({}); // changes on screen that are not saved yet, by channel
+  const saving = useRef(null);
   const locked = plan.status !== "planning";
 
-  // While a slider moves, everything on this screen is worked out from the new amount.
-  const options = plan.options.map((option) => (option.channel === slid?.channel ? { ...option, budget: slid.budget } : option));
+  // A moved slider or a new tick counts at once. The server's answer replaces it a moment later.
+  const options = plan.options.map((option) => ({ ...option, ...pending[option.channel] }));
   const totals = addUp(options);
 
-  // Letting go and then clicking elsewhere both end a slide, so remember what is already being saved.
-  const saving = useRef(null);
-  async function saveSlide() {
-    if (!slid || saving.current === slid) return;
-    saving.current = slid;
-    await change(`/options/${slid.channel}`, { method: "PATCH", body: { budget: slid.budget } });
-    setSlid((current) => (current === slid ? null : current));
+  const preview = (channel, changes) => setPending((all) => ({ ...all, [channel]: changes }));
+
+  async function save(channel, changes) {
+    // Letting go of a slider and then clicking elsewhere both ask to save. Once is enough.
+    if (!changes || saving.current === changes) return;
+    saving.current = changes;
+    await change(`/options/${channel}`, { method: "PATCH", body: changes });
+    setPending((all) => (all[channel] === changes ? { ...all, [channel]: undefined } : all));
   }
 
   const shown = locked ? options.filter((option) => option.selected) : options;
@@ -61,18 +63,19 @@ export default function ChannelsStep({ plan, change }) {
             option={option}
             saved={plan.options.find((item) => item.channel === option.channel)}
             locked={locked}
-            change={change}
+            planBudget={brief.budget}
             active={active === option.channel}
             setActive={setActive}
-            onSlide={(budget) => setSlid({ channel: option.channel, budget })}
-            onSlideDone={saveSlide}
+            preview={(changes) => preview(option.channel, changes)}
+            save={(changes) => save(option.channel, changes)}
+            pending={pending[option.channel]}
           />
         ))}
       </ul>
 
       {!locked && (
         <div className="bottom-bar">
-          <p><strong>About {totals.registrations} sign-ups</strong> for {dollars(totals.budget)}. Approving locks the budget and writes the drafts.</p>
+          <p><strong>About {count(totals.registrations)} sign-ups</strong> for {dollars(totals.budget)}. Approving locks the budget and writes the drafts.</p>
           <ActionButton className="primary" busyLabel="Writing drafts…" onClick={() => change("/approve")}>Approve plan</ActionButton>
         </div>
       )}
@@ -89,25 +92,30 @@ function advice({ totals, brief, options }) {
   return "Estimates are budget divided by cost per sign-up, up to each channel’s limit. Change any number below.";
 }
 
-function Channel({ option, saved, locked, change, active, setActive, onSlide, onSlideDone }) {
+function Channel({ option, saved, planBudget, locked, active, setActive, preview, save, pending }) {
   const { channel, budget, costPerRegistration, maxRegistrations } = option;
   const { name, color } = CHANNELS[channel];
-  // The slider ends where the channel is full, unless more was already typed in.
-  const sliderEnd = Math.ceil(Math.max(mostUseful(saved), saved.budget) / 10) * 10;
-  const save = (body) => change(`/options/${channel}`, { method: "PATCH", body });
+  // The slider ends where more money stops helping: the channel is full, or it has the whole budget.
+  const sliderEnd = Math.ceil(Math.max(Math.min(mostUseful(saved), planBudget), saved.budget) / 10) * 10;
+
+  function tick(selected) {
+    const changes = { selected };
+    preview(changes);
+    save(changes);
+  }
   const wasted = budget - mostUseful(option);
   const number = { locked: locked || !option.selected, channel: name };
 
   return (
     <li className={!option.selected ? "off" : active ? "active" : ""} onMouseEnter={() => option.selected && setActive(channel)} onMouseLeave={() => setActive(null)}>
       <label className="pick">
-        {!locked && <input type="checkbox" checked={option.selected} onChange={(event) => save({ selected: event.target.checked })} />}
+        {!locked && <input type="checkbox" checked={option.selected} onChange={(event) => tick(event.target.checked)} />}
         <Swatch channel={channel} /><strong>{name}</strong>
       </label>
       <div className="why">
         <p>{option.reason}</p>
         <p className="muted">{option.audience}</p>
-        {!locked && option.selected && <Slider label={`${name}: move the budget`} max={sliderEnd} step={10} value={budget} color={color} onSlide={onSlide} onDone={onSlideDone} />}
+        {!locked && option.selected && <Slider label={`${name}: move the budget`} max={sliderEnd} step={10} value={budget} color={color} onSlide={(amount) => preview({ budget: amount })} onDone={() => save(pending)} />}
       </div>
       <NumberField {...number} label="Budget" unit="$" min={0} value={budget} onSave={(value) => save({ budget: value })} />
       <NumberField {...number} label="Cost per sign-up" unit="$" min={1} value={costPerRegistration} onSave={(value) => save({ costPerRegistration: value })} />
@@ -133,7 +141,7 @@ function NumberField({ label, unit, channel, value, min, locked, onSave }) {
   return (
     <label className="number"><small>{label}</small>
       {locked ? (
-        <span>{unit}{value.toLocaleString("en-US")}</span>
+        <span>{unit ? dollars(value) : count(value)}</span>
       ) : (
         <span className="box">
           {unit && <span aria-hidden="true">{unit}</span>}
@@ -145,6 +153,7 @@ function NumberField({ label, unit, channel, value, min, locked, onSave }) {
             value={draft ?? value}
             onChange={(event) => setDraft(event.target.value)}
             onBlur={save}
+            onWheel={(event) => event.currentTarget.blur()} // scrolling the page must not change the number
             onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
           />
         </span>

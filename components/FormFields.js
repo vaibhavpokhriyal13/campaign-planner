@@ -17,7 +17,7 @@ export function FormFieldsPreview({ fields }) {
 
 export function FormFieldsEditor({ fields, onChange }) {
   const update = (index, changes) => onChange(fields.map((field, i) => (i === index ? { ...field, ...changes } : field)));
-  const add = () => onChange([...fields, { id: crypto.randomUUID(), type: "text", label: "", required: false }]);
+  const add = () => onChange([...fields, { id: `new-${Date.now()}`, type: "text", label: "", required: false }]);
 
   return (
     <fieldset className="form-editor">
@@ -32,7 +32,7 @@ export function FormFieldsEditor({ fields, onChange }) {
           <button type="button" className="quiet" aria-label={`Remove field ${index + 1}`} onClick={() => onChange(fields.filter((_, i) => i !== index))}><Icon name="close" /></button>
         </div>
       ))}
-      <button type="button" onClick={add}><Icon name="plus" />Add field</button>
+      <button type="button" onClick={add} disabled={fields.length >= 15}><Icon name="plus" />Add field</button>
     </fieldset>
   );
 }

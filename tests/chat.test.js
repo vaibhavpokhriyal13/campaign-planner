@@ -43,3 +43,10 @@ test("asking for the plan's status is not read as a new plan", () => {
   const plan = present(createPlan(brief, marketing));
   assert.match(readMessage("plan status", plan).text, /Waiting for plan approval/);
 });
+
+test("budgets can be written in thousands, millions or dollars", () => {
+  const budgetOf = (words) => readMessage(`Plan a webinar for the Online MBA on Jan 14 with ${words}`, null, today).action.brief.budget;
+  assert.equal(budgetOf("$4 thousand"), 4000);
+  assert.equal(budgetOf("$1.5 million"), 1500000);
+  assert.equal(budgetOf("a budget of 4,000 dollars"), 4000);
+});

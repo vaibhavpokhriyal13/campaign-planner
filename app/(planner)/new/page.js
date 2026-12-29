@@ -1,6 +1,8 @@
 import BriefForm from "../../../components/BriefForm";
 import ChatPanel from "../../../components/ChatPanel";
 
+export const metadata = { title: "New plan" };
+
 export default function NewPlanPage() {
   return (
     <>

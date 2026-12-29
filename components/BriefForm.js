@@ -65,7 +65,7 @@ export default function BriefForm({ brief = {}, onSave, onCancel }) {
     <div className="new-plan">
       {form}
       <aside className="panel" aria-label="Forecast">
-        <h3>Your plan so far</h3>
+        <p className="muted">Your plan so far</p>
         <LiveForecast audience={typed.audience} budget={typed.budget} goal={typed.goal} />
         <p className="muted">You can change every number on the next screen.</p>
       </aside>

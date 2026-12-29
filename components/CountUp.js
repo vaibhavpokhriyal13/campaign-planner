@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { count } from "../lib/money.js";
 
 const DURATION_MS = 350;
 
 // Shows a number that runs to its new value instead of jumping.
-export default function CountUp({ value, format = String }) {
+export default function CountUp({ value, format = count }) {
   const [shown, setShown] = useState(value);
   const current = useRef(value);
 

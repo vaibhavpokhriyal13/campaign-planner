@@ -79,7 +79,7 @@ plan
 - **Editing the brief keeps your work when it can.** New recommendations are made only if the program, audience or budget changes.
 - **The live forecast runs the server's own code.** The sign-in demo, the new plan form and the sliders call the same `recommend()` and `totals()` functions as the API, so what you see while dragging is what gets saved. A slider saves once, when you let go.
 - **Motion shows a change, and can be turned off.** Numbers count to their new value and a launch gets one burst of confetti. People who ask their system for less motion get none of it.
-- **Unsaved edits are never lost silently.** They survive switching between drafts, they block a launch, and leaving the page asks first.
+- **Unsaved edits are never lost silently.** They survive switching between drafts, they block a launch (also from chat), and leaving through the menu or closing the tab asks first.
 - **Chat has no power of its own.** It turns a sentence into a suggested action with a confirm button. The button calls the same API as the rest of the app, and it disappears if the plan changes first. It uses simple text matching, so it works offline.
 - **The role comes from the server.** The signed cookie holds only an email address.
 
@@ -94,7 +94,7 @@ plan
 
 ## Tests
 
-44 tests with Node's built-in runner. They cover the limits at the exact boundary, promises and disclaimers, the consent field, every approval gate, both roles on every planner route, outdated and simultaneous saves, LLM failure, both budget splits, brief edits, pausing and relaunching, how chat reads dates and amounts, and the full flow through the API. One test runs every template against the checks for every program, event type and audience.
+48 tests with Node's built-in runner. They cover the limits at the exact boundary, promises and disclaimers, the consent field, every approval gate, both roles on every planner route, outdated and simultaneous saves, LLM failure, both budget splits, brief edits, pausing and relaunching, how chat reads dates and amounts, and the full flow through the API. One test runs every template against the checks for every program, event type and audience.
 
 ## Deploy on Vercel
 

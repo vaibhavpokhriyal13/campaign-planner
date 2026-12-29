@@ -88,3 +88,9 @@ test("promises can't hide behind invisible characters or softer verbs", () => {
 test("honest disclaimers written with n't are fine", () => {
   for (const text of ["Attending doesn’t guarantee admission.", "We can't promise admission.", "We don't guarantee a job."]) assert.equal(findPromise(text), null, text);
 });
+
+test("a promise to get someone hired is caught, and a plural disclaimer is fine", () => {
+  assert.ok(findPromise("We'll get you hired"));
+  assert.ok(findPromise("We will get you a job"));
+  assert.equal(findPromise("There are no guarantees of admission."), null);
+});

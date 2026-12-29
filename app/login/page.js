@@ -10,10 +10,10 @@ export default async function LoginPage() {
   return (
     <main className="welcome">
       <div className="gate">
-      <Brand />
-      <h1>From event brief to approved campaign</h1>
-      <p className="muted">Pick a demo user to sign in. No password needed, and Connected University is fictional.</p>
-      <SignIn users={USERS} />
+        <Brand />
+        <h1>From event brief to approved campaign</h1>
+        <p className="muted">Pick a demo user to sign in. No password needed, and Connected University is fictional.</p>
+        <SignIn users={USERS} />
       </div>
       <TryIt />
     </main>
