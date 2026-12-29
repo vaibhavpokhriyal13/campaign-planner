@@ -102,7 +102,7 @@ Import the repository and set two environment variables: `SESSION_SECRET` (a lon
 
 ## How I used AI tools
 
-I used Claude Code as a coding assistant for the code, tests, interface and documentation. I decided what the product should do beyond the brief: sign-up limits, two ways to split the budget, pausing and correcting a live campaign, and a senior notification that never blocks. The result was checked with the automated tests and by going through the full flow in a browser.
+I used Claude Code as a coding assistant. I decided what the product should do beyond the brief: sign-up limits, two ways to split the budget, pausing and correcting a live campaign, and a senior notification that never blocks. The result was checked with the automated tests and by going through the full flow in a browser.
 
 ## What I would build next
 
